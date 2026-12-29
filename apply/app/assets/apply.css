@@ -1,0 +1,6 @@
+@import '../../../src/styles.css';
+
+/* Class names used by these pages and by the shared components. */
+@source '../';
+@source '../../../src/components/ui';
+@source '../../../src/components/ThemeToggle.vue';

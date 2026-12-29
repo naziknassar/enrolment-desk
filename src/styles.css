@@ -1,0 +1,108 @@
+@import 'tailwindcss';
+
+/* Every colour in the app comes from these tokens, so components need no dark: variants. */
+:root {
+  color-scheme: light;
+  --canvas: #f5f6fa;
+  --surface: #ffffff;
+  --sunken: #eef0f6;
+  --ink: #171a2b;
+  --muted: #565d78;
+  --line: #d9dce7;
+  --brand: #4f46e5;
+  --brand-strong: #4338ca;
+  --on-brand: #ffffff;
+  --success: #0f6b45;
+  --success-soft: #dcf5e9;
+  --warning: #8a4b06;
+  --warning-soft: #fdefd3;
+  --danger: #b42318;
+  --danger-soft: #fde8e6;
+  --overlay: rgb(15 17 30 / 0.55);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --canvas: #0e1020;
+  --surface: #171a2e;
+  --sunken: #20243b;
+  --ink: #eef0fb;
+  --muted: #a5abc8;
+  --line: #2f3453;
+  --brand: #8b85ff;
+  --brand-strong: #a39eff;
+  --on-brand: #12132a;
+  --success: #6ee7b0;
+  --success-soft: #113a2b;
+  --warning: #f8c66d;
+  --warning-soft: #3d2c0c;
+  --danger: #ff9b91;
+  --danger-soft: #45181a;
+  --overlay: rgb(0 0 0 / 0.65);
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-on-brand: var(--on-brand);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-overlay: var(--overlay);
+}
+
+@layer base {
+  body {
+    @apply bg-canvas text-ink antialiased;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand;
+  }
+}
+
+/* Paper is always light. */
+@media print {
+  :root:root {
+    color-scheme: light;
+    --canvas: #ffffff;
+    --surface: #ffffff;
+    --ink: #000000;
+    --muted: #444444;
+    --line: #cccccc;
+  }
+}
+
+@utility grow-up {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: grow-up 0.4s ease-out;
+  }
+}
+
+@keyframes grow-up {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@utility card {
+  @apply rounded-xl border border-line bg-surface p-5;
+}
+
+@utility control {
+  @apply h-10 w-full rounded-lg border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted aria-invalid:border-danger disabled:opacity-60;
+}
+
+@utility popover {
+  @apply z-50 rounded-lg border border-line bg-surface p-1 shadow-lg;
+}
