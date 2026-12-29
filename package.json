@@ -1,49 +1,58 @@
 {
-  "name": "student-management-system",
-  "version": "0.1.0",
+  "name": "enrolment-desk",
+  "version": "2.0.0",
   "private": true,
+  "type": "module",
+  "workspaces": [
+    "server",
+    "apply"
+  ],
+  "engines": {
+    "node": ">=24.11"
+  },
   "scripts": {
-    "serve": "vue-cli-service serve",
-    "build": "vue-cli-service build",
-    "lint": "vue-cli-service lint"
+    "start": "npm run dev:api & npm run dev:apply & vite",
+    "dev": "vite",
+    "dev:api": "npm run dev -w server",
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview",
+    "typecheck": "vue-tsc --noEmit -p tsconfig.json && tsc --noEmit -p server/tsconfig.json && npm run typecheck -w apply",
+    "dev:apply": "npm run dev -w apply",
+    "build:apply": "npm run build -w apply",
+    "lint": "eslint .",
+    "test": "vitest run && npm test -w server",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
-    "core-js": "^3.8.3",
-    "firebase": "^10.3.1",
-    "sass": "^1.66.1",
-    "sass-loader": "^13.3.2",
-    "uid": "^2.0.2",
-    "vue": "^3.2.13",
-    "vue-router": "^4.2.4",
-    "vuex": "^4.1.0"
+    "@internationalized/date": "^3.12.4",
+    "@lucide/vue": "^1.96.0",
+    "@pinia/colada": "^2.0.4",
+    "d3-array": "^3.2.5",
+    "d3-scale": "^4.0.3",
+    "pinia": "^4.1.1",
+    "reka-ui": "^2.13.1",
+    "vue": "^3.5.48",
+    "vue-i18n": "^11.7.3",
+    "vue-router": "^5.7.7",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@babel/core": "^7.12.16",
-    "@babel/eslint-parser": "^7.12.16",
-    "@vue/cli-plugin-babel": "~5.0.0",
-    "@vue/cli-plugin-eslint": "~5.0.0",
-    "@vue/cli-service": "~5.0.0",
-    "eslint": "^7.32.0",
-    "eslint-plugin-vue": "^8.0.3"
-  },
-  "eslintConfig": {
-    "root": true,
-    "env": {
-      "node": true
-    },
-    "extends": [
-      "plugin:vue/vue3-essential",
-      "eslint:recommended"
-    ],
-    "parserOptions": {
-      "parser": "@babel/eslint-parser"
-    },
-    "rules": {}
-  },
-  "browserslist": [
-    "> 1%",
-    "last 2 versions",
-    "not dead",
-    "not ie 11"
-  ]
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/d3-array": "^3.2.2",
+    "@types/d3-scale": "^4.0.9",
+    "@types/node": "^24.19.5",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "@vue/eslint-config-typescript": "^14.9.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-vue": "^10.14.0",
+    "jsdom": "^29.1.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.6",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.4.5"
+  }
 }
