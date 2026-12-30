@@ -7,6 +7,7 @@ import { join } from 'node:path'
 const API = 'http://localhost:8788'
 const WEB = 'http://localhost:4173'
 const APPLY = 'http://localhost:4200'
+const CONTACT = { VITE_CONTACT_URL: 'https://example.com', VITE_CONTACT_EMAIL: 'demo@example.com' }
 
 export default defineConfig({
   testDir: './e2e',
@@ -35,13 +36,13 @@ export default defineConfig({
     {
       command: 'npx vite build --outDir dist-e2e && npx vite preview --outDir dist-e2e --port 4173 --strictPort',
       url: WEB,
-      env: { VITE_API_URL: API },
+      env: { VITE_API_URL: API, VITE_APPLY_URL: APPLY, ...CONTACT },
       timeout: 120_000,
     },
     {
       command: 'npm run build -w apply && node apply/.output/server/index.mjs',
       url: APPLY,
-      env: { VITE_API_URL: API, PORT: '4200' },
+      env: { VITE_API_URL: API, VITE_DASHBOARD_URL: WEB, PORT: '4200', ...CONTACT },
       timeout: 180_000,
     },
   ],

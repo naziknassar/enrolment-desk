@@ -2,7 +2,7 @@ import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 import { promisify } from 'node:util'
 import type { RequestHandler, Response } from 'express'
 import { jwtVerify, SignJWT } from 'jose'
-import { ROLES } from '../../shared/constants'
+import { DEMO_PREFIX, ROLES } from '../../shared/constants'
 import type { Role, User } from '../../shared/types'
 import type { Db } from './db'
 import { env } from './env'
@@ -11,7 +11,6 @@ import { ApiError } from './errors'
 const derive = promisify(scrypt) as (password: string, salt: Buffer, length: number) => Promise<Buffer>
 const KEY_LENGTH = 64
 const SESSION_LENGTH = '8h'
-const DEMO_PREFIX = 'demo-'
 const secret = new TextEncoder().encode(env.JWT_SECRET)
 
 export async function hashPassword(password: string): Promise<string> {
@@ -59,6 +58,8 @@ async function readUser(db: Db, demoEnabled: boolean, header = ''): Promise<User
 
   throw new ApiError(401, 'unauthorized')
 }
+
+export const isDemoUser = (user: User) => user.id.startsWith(DEMO_PREFIX)
 
 export function requireAuth(db: Db, demoEnabled: boolean): RequestHandler {
   return async (req, res, next) => {

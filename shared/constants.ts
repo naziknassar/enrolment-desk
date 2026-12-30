@@ -23,6 +23,9 @@ export const PAYMENT_METHODS = ['cash', 'card', 'bank'] as const
 export const SORT_FIELDS = ['name', 'studentNo', 'startDate', 'balance', 'overdue'] as const
 export const SORT_DIRECTIONS = ['asc', 'desc'] as const
 
+/** Ids of one-click demo sessions, which anyone can open. */
+export const DEMO_PREFIX = 'demo-'
+
 export const PAGE_SIZE = 10
 export const EXPORT_LIMIT = 1000
 export const IMPORT_LIMIT = 200

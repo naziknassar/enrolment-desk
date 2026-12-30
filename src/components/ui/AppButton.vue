@@ -6,10 +6,13 @@ const {
   variant = 'secondary',
   type = 'button',
   to,
+  href,
 } = defineProps<{
   variant?: 'primary' | 'secondary' | 'danger' | 'ghost'
   type?: 'button' | 'submit'
   to?: RouteLocationRaw
+  /** For another site. Use `to` for a page of this app. */
+  href?: string
 }>()
 
 const variants = {
@@ -22,9 +25,10 @@ const variants = {
 
 <template>
   <component
-    :is="to ? RouterLink : 'button'"
+    :is="to ? RouterLink : href ? 'a' : 'button'"
     :to="to"
-    :type="to ? undefined : type"
+    :href="href"
+    :type="to || href ? undefined : type"
     class="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium motion-safe:transition-colors disabled:cursor-default disabled:opacity-60"
     :class="variants[variant]"
   >

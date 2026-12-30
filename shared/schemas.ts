@@ -68,6 +68,8 @@ export const applicationSchema = studentFields.omit({ status: true, endDate: tru
   startDate: isoDate.refine((value) => value >= earliestToday(), 'dateInPast'),
   /** Hidden from people. Anything here came from a bot. */
   website: z.string().max(200).default(''),
+  /** From Turnstile, when it is switched on. */
+  captchaToken: z.string().max(2048).default(''),
 })
 
 export type ApplicationInput = z.infer<typeof applicationSchema>

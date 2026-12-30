@@ -69,6 +69,7 @@ A few decisions worth knowing:
 - **Overdue is worked out, never stored,** so it cannot drift from the payments.
 - **History records which fields changed, not their values,** to avoid a second copy of personal data.
 - **The demo cannot send email,** so visitors cannot use it to contact anyone.
+- **Demo sessions are limited.** They cannot change programmes or accounts, delete students or import files.
 - **Live updates send no data.** The server only says that something changed, and the dashboard asks again with its own permissions.
 - **The public form gives nothing away.** A repeat ID number gets the same answer as a new one.
 - **Demo mode is safe to leave on for a demo only.** It refuses to touch a database holding records it did not create.
@@ -81,16 +82,24 @@ A few decisions worth knowing:
 `CORS_ORIGIN` to the dashboard and application site addresses, separated by a comma.
 
 **Dashboard (Cloudflare Workers):** import the repo with build command `npm run build` and deploy
-command `npx wrangler deploy`. Add the build variables `VITE_API_URL` (the Render address) and
-optionally `VITE_CURRENCY` and `VITE_INSTITUTE_NAME` (printed on receipts).
+command `npx wrangler deploy`. Add the build variables `VITE_API_URL` (the Render address),
+`VITE_APPLY_URL` (the application site address, for the link on the sign-in page) and optionally `VITE_CURRENCY` and `VITE_INSTITUTE_NAME` (printed on receipts).
 
 **Application site (Cloudflare Workers):** import the same repo again as `enrolment-desk-apply`, with
 build command `npm run build:apply` and deploy command
-`npx wrangler deploy --config apply/wrangler.jsonc`. Add the build variables `VITE_API_URL` and
-`NITRO_PRESET=cloudflare_module`.
+`npx wrangler deploy --config apply/wrangler.jsonc`. Add the build variables `VITE_API_URL`,
+`NITRO_PRESET=cloudflare_module` and, on a demo, `VITE_DASHBOARD_URL` (the dashboard address).
 
 After this setup, every push to `main` deploys the API and both sites. Database changes in
 `server/src/schema.sql` are applied when the API starts.
+
+### Running a public demo
+
+- `CLIENT_IP_HEADER` and `DEMO_RESET_HOURS` are set by `render.yaml`.
+- **Turnstile:** create a widget in Cloudflare for the application site's domain. Put the secret key in
+  `TURNSTILE_SECRET_KEY` on the API and the site key in `VITE_TURNSTILE_SITE_KEY` on the application
+  site. Set both or neither: with only the secret, every application is refused.
+- **Banner:** set `VITE_CONTACT_URL` and/or `VITE_CONTACT_EMAIL` on both sites.
 
 ### Sending reminders
 

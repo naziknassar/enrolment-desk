@@ -44,6 +44,17 @@ test('a reminder is previewed, recorded and not offered for sending in the demo'
   await expect(page.getByText(/Previewed a reminder to/)).toBeVisible()
 })
 
+test('a demo visitor is told what is locked and how to get in touch', async ({ page }) => {
+  await signIn(page)
+  await expect(page.getByRole('link', { name: en.demo.contact })).toBeVisible()
+  await page.goto('/students/1')
+  await expect(page.getByRole('button', { name: en.common.delete, exact: true })).toBeDisabled()
+  await expect(page.getByText(en.errors.demoLocked)).toBeVisible()
+  await page.goto('/programs')
+  await expect(page.getByRole('button', { name: en.programs.add })).toBeDisabled()
+  await expectAccessible(page)
+})
+
 test('the chosen theme survives a reload', async ({ page }) => {
   await page.goto('/login')
   await page.getByRole('button', { name: en.theme.dark }).click()

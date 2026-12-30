@@ -2,6 +2,7 @@
 import { GraduationCap, LogOut } from '@lucide/vue'
 import { computed } from 'vue'
 import { RouterLink, RouterView, useRouter } from 'vue-router'
+import DemoBanner from '@/components/DemoBanner.vue'
 import ThemeToggle from '@/components/ThemeToggle.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import ToastHost from '@/components/ui/ToastHost.vue'
@@ -33,6 +34,7 @@ async function signOut() {
 
 <template>
   <a href="#content" class="sr-only focus:not-sr-only focus:absolute focus:p-3">{{ t('app.skip') }}</a>
+  <DemoBanner />
   <header class="border-b border-line bg-surface print:hidden">
     <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
       <RouterLink :to="{ name: 'dashboard' }" class="flex items-center gap-2 rounded-lg font-semibold">

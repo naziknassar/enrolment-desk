@@ -1,6 +1,7 @@
 import { mkdir } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { createApp } from './app'
+import { createTurnstileCheck } from './captcha'
 import { createDb } from './db'
 import { env } from './env'
 import { reminderSettings } from './reminderSettings'
@@ -28,6 +29,8 @@ createApp({
   demoMode: env.DEMO_MODE,
   corsOrigins: env.CORS_ORIGINS,
   reminders: reminderSettings,
+  clientIpHeader: env.CLIENT_IP_HEADER,
+  captcha: env.TURNSTILE_SECRET_KEY ? createTurnstileCheck(env.TURNSTILE_SECRET_KEY) : undefined,
 }).listen(env.PORT, () => {
   process.stdout.write(`API listening on port ${env.PORT}\n`)
 })

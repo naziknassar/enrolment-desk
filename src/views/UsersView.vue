@@ -21,7 +21,6 @@ const t = useT()
 const auth = useAuthStore()
 const toasts = useToastStore()
 const { data: users, error, loading, run } = useData(...queries.users())
-const { data: options } = useData(...queries.authOptions())
 const { busy, act } = useAction()
 
 const columns = computed(() => [
@@ -44,11 +43,11 @@ const remove = () =>
 
 <template>
   <PageHeader :title="t('users.title')">
-    <AppButton variant="primary" :disabled="options?.demo" @click="formOpen = true">
+    <AppButton variant="primary" :disabled="auth.isVisitor" @click="formOpen = true">
       <Plus :size="16" aria-hidden="true" />{{ t('users.add') }}
     </AppButton>
   </PageHeader>
-  <p v-if="options?.demo" class="mb-3 text-sm text-muted">{{ t('users.demoNote') }}</p>
+  <p v-if="auth.isVisitor" class="mb-3 text-sm text-muted">{{ t('users.demoNote') }}</p>
 
   <StateBlock :loading="loading && !users" :error="error" @retry="run">
     <DataTable :columns="columns">
@@ -59,7 +58,7 @@ const remove = () =>
         <td>
           <AppButton
             variant="ghost"
-            :disabled="options?.demo || user.id === auth.user?.id"
+            :disabled="auth.isVisitor || user.id === auth.user?.id"
             :aria-label="t('users.deleteNamed', { name: user.name })"
             @click="removing = user"
           >

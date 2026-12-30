@@ -8,6 +8,7 @@ import TextField from '@/components/ui/TextField.vue'
 import { errorCode } from '@/composables/errorCode'
 import { useData } from '@/composables/useData'
 import { useForm } from '@/composables/useForm'
+import { config } from '@/config'
 import { errorText, useT } from '@/i18n'
 import { queries } from '@/queries'
 import { useAuthStore } from '@/stores/auth'
@@ -86,5 +87,9 @@ async function enterDemo(role: Role) {
         {{ t('login.submit') }}
       </AppButton>
     </form>
+
+    <a v-if="config.applyUrl" :href="config.applyUrl" class="text-center text-sm underline">
+      {{ t('login.applyLink') }}
+    </a>
   </div>
 </template>

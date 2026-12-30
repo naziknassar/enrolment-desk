@@ -6,6 +6,7 @@ import { computed, ref, shallowRef } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '@/api'
 import { RequestError, type RowError } from '@/api/client'
+import DemoLockNote from '@/components/DemoLockNote.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import StateBlock from '@/components/ui/StateBlock.vue'
@@ -15,9 +16,11 @@ import { errorText, useT } from '@/i18n'
 import { downloadFile, parseCsv, toCsv } from '@/lib/csv'
 import { IMPORT_FIELDS, toStudentRows } from '@/lib/importStudents'
 import { queries } from '@/queries'
+import { useAuthStore } from '@/stores/auth'
 import { useToastStore } from '@/stores/toasts'
 
 const t = useT()
+const auth = useAuthStore()
 const router = useRouter()
 const toasts = useToastStore()
 const { busy, act } = useAction()
@@ -87,6 +90,7 @@ const submit = () =>
   <PageHeader :title="t('import.title')">
     <AppButton :to="{ name: 'students' }">{{ t('common.cancel') }}</AppButton>
   </PageHeader>
+  <DemoLockNote />
 
   <StateBlock :loading="loading" :error="error" @retry="run">
     <div class="card flex flex-col items-start gap-3">
@@ -128,7 +132,7 @@ const submit = () =>
             {{ student.firstName }} {{ student.lastName }} · {{ student.programCode }}
           </li>
         </ul>
-        <AppButton variant="primary" :disabled="busy" @click="submit">
+        <AppButton variant="primary" :disabled="busy || auth.isVisitor" @click="submit">
           {{ t('import.submit', { count: students.length }) }}
         </AppButton>
       </div>

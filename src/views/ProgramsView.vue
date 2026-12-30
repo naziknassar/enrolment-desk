@@ -3,6 +3,7 @@ import { Pencil, Plus, Trash2 } from '@lucide/vue'
 import type { Program } from '@shared/types'
 import { computed, ref } from 'vue'
 import { api } from '@/api'
+import DemoLockNote from '@/components/DemoLockNote.vue'
 import ProgramDialog from '@/components/ProgramDialog.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
@@ -16,9 +17,11 @@ import { config } from '@/config'
 import { useT } from '@/i18n'
 import { formatMoney } from '@/lib/format'
 import { queries } from '@/queries'
+import { useAuthStore } from '@/stores/auth'
 import { useToastStore } from '@/stores/toasts'
 
 const t = useT()
+const auth = useAuthStore()
 const toasts = useToastStore()
 const { data: programs, error, loading, run } = useData(...queries.programs())
 const { busy, act } = useAction()
@@ -51,10 +54,11 @@ const remove = () =>
 
 <template>
   <PageHeader :title="t('programs.title')">
-    <AppButton variant="primary" @click="edit(null)">
+    <AppButton variant="primary" :disabled="auth.isVisitor" @click="edit(null)">
       <Plus :size="16" aria-hidden="true" />{{ t('programs.add') }}
     </AppButton>
   </PageHeader>
+  <DemoLockNote />
 
   <StateBlock :loading="loading && !programs" :error="error" @retry="run">
     <DataTable :columns="columns">
@@ -68,6 +72,7 @@ const remove = () =>
           <div class="flex gap-1">
             <AppButton
               variant="ghost"
+              :disabled="auth.isVisitor"
               :aria-label="t('programs.editNamed', { name: program.name })"
               @click="edit(program)"
             >
@@ -75,7 +80,7 @@ const remove = () =>
             </AppButton>
             <AppButton
               variant="ghost"
-              :disabled="program.students > 0"
+              :disabled="auth.isVisitor || program.students > 0"
               :aria-label="t('programs.deleteNamed', { name: program.name })"
               @click="removing = program"
             >

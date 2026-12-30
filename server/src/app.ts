@@ -1,6 +1,6 @@
 import cors from 'cors'
 import express, { type ErrorRequestHandler, type Request, type RequestHandler } from 'express'
-import { rateLimit } from 'express-rate-limit'
+import { ipKeyGenerator, rateLimit } from 'express-rate-limit'
 import helmet from 'helmet'
 import { z } from 'zod'
 import { ROLES } from '../../shared/constants'
@@ -28,7 +28,8 @@ import {
   updateProgram,
 } from './admin'
 import { listPublicPrograms, submitApplication } from './applications'
-import { currentUser, demoUser, requireAdmin, requireAuth, signToken, verifyPassword } from './auth'
+import type { CaptchaCheck } from './captcha'
+import { currentUser, demoUser, isDemoUser, requireAdmin, requireAuth, signToken, verifyPassword } from './auth'
 import type { Db } from './db'
 import { ApiError, notFound } from './errors'
 import { createEvents } from './events'
@@ -53,6 +54,8 @@ interface Options {
   demoMode: boolean
   corsOrigins: string[]
   reminders?: ReminderSettings
+  clientIpHeader?: string
+  captcha?: CaptchaCheck
 }
 
 const activityQuery = z.object({
@@ -74,17 +77,6 @@ function readId(req: Request, name = 'id'): number {
   return result.data
 }
 
-const limit = (max: number, windowMinutes: number) =>
-  rateLimit({
-    windowMs: windowMinutes * MINUTE,
-    limit: max,
-    standardHeaders: 'draft-8',
-    legacyHeaders: false,
-    handler: (_req, res) => {
-      res.status(429).json({ code: 'rateLimited' })
-    },
-  })
-
 const PREVIEW_ONLY: ReminderSettings = {
   mailer: null,
   instituteName: 'Sample Institute',
@@ -92,7 +84,27 @@ const PREVIEW_ONLY: ReminderSettings = {
   pauseMs: 0,
 }
 
-export function createApp({ db, demoMode, corsOrigins, reminders = PREVIEW_ONLY }: Options) {
+export function createApp(options: Options) {
+  const { db, demoMode, corsOrigins, reminders = PREVIEW_ONLY, clientIpHeader, captcha } =
+    options
+
+  // Behind several proxies, req.ip is one of the proxies, not the visitor.
+  const visitorIp = (req: Request) =>
+    (clientIpHeader ? req.get(clientIpHeader) : undefined) ?? req.ip ?? ''
+
+  /** Counted per visitor. */
+  const limit = (max: number, windowMinutes: number) =>
+    rateLimit({
+      windowMs: windowMinutes * MINUTE,
+      limit: max,
+      standardHeaders: 'draft-8',
+      legacyHeaders: false,
+      keyGenerator: (req) => ipKeyGenerator(visitorIp(req)),
+      handler: (_req, res) => {
+        res.status(429).json({ code: 'rateLimited' })
+      },
+    })
+
   const app = express()
   const events = createEvents()
   app.set('trust proxy', 1)
@@ -137,15 +149,18 @@ export function createApp({ db, demoMode, corsOrigins, reminders = PREVIEW_ONLY 
     res.json(await session(demoUser(role)))
   })
 
-  async function assertDemoRoom(adding: number) {
+  async function assertDemoRoom() {
     if (!demoMode) return
     const [count] = await db.query<{ total: number }>('SELECT count(*)::int AS total FROM students')
-    if ((count?.total ?? 0) + adding > DEMO_STUDENT_CAP) throw new ApiError(409, 'demoLimit')
+    if ((count?.total ?? 0) >= DEMO_STUDENT_CAP) throw new ApiError(409, 'demoLimit')
   }
 
   app.post('/api/public/applications', limit(10, 15), events.publishAfterChange, async (req, res) => {
     const input = parse(applicationSchema, req.body)
-    await assertDemoRoom(1)
+    if (captcha && !(await captcha(input.captchaToken, visitorIp(req)))) {
+      throw new ApiError(422, 'captcha')
+    }
+    await assertDemoRoom()
     await submitApplication(db, input)
     res.status(202).end()
   })
@@ -155,6 +170,13 @@ export function createApp({ db, demoMode, corsOrigins, reminders = PREVIEW_ONLY 
   api.get('/events', events.stream)
   api.use(events.publishAfterChange)
 
+  // Anyone can open a demo session, so it cannot create sign-ins, change what the public
+  // site shows, delete records or bring in a file. Real accounts are not affected.
+  const lockedInDemo: RequestHandler = (_req, res, next) => {
+    if (isDemoUser(currentUser(res))) throw new ApiError(403, 'demoLocked')
+    next()
+  }
+
   api.get('/auth/me', (_req, res) => {
     res.json(currentUser(res))
   })
@@ -163,27 +185,21 @@ export function createApp({ db, demoMode, corsOrigins, reminders = PREVIEW_ONLY 
     res.json(await listPrograms(db))
   })
 
-  api.post('/programs', requireAdmin, async (req, res) => {
+  api.post('/programs', requireAdmin, lockedInDemo, async (req, res) => {
     await createProgram(db, parse(programSchema, req.body), currentUser(res))
     res.status(201).end()
   })
 
-  api.put('/programs/:code', requireAdmin, async (req, res) => {
+  api.put('/programs/:code', requireAdmin, lockedInDemo, async (req, res) => {
     const input = parse(programSchema, req.body)
     await updateProgram(db, String(req.params.code), input, currentUser(res))
     res.status(204).end()
   })
 
-  api.delete('/programs/:code', requireAdmin, async (req, res) => {
+  api.delete('/programs/:code', requireAdmin, lockedInDemo, async (req, res) => {
     await deleteProgram(db, String(req.params.code), currentUser(res))
     res.status(204).end()
   })
-
-  // Anyone can try the demo, so it must not be able to create sign-ins.
-  const lockedInDemo: RequestHandler = (_req, _res, next) => {
-    if (demoMode) throw new ApiError(403, 'demoLocked')
-    next()
-  }
 
   api.get('/users', requireAdmin, async (_req, res) => {
     res.json(await listUsers(db))
@@ -228,13 +244,12 @@ export function createApp({ db, demoMode, corsOrigins, reminders = PREVIEW_ONLY 
 
   api.post('/students', requireAdmin, async (req, res) => {
     const input = parse(studentSchema, req.body)
-    await assertDemoRoom(1)
+    await assertDemoRoom()
     res.status(201).json({ id: await createStudent(db, input, currentUser(res)) })
   })
 
-  api.post('/students/import', requireAdmin, async (req, res) => {
+  api.post('/students/import', requireAdmin, lockedInDemo, async (req, res) => {
     const { rows } = parse(importSchema, req.body)
-    await assertDemoRoom(rows.length)
     res.status(201).json({ imported: await importStudents(db, rows, currentUser(res)) })
   })
 
@@ -243,7 +258,7 @@ export function createApp({ db, demoMode, corsOrigins, reminders = PREVIEW_ONLY 
     res.status(204).end()
   })
 
-  api.delete('/students/:id', requireAdmin, async (req, res) => {
+  api.delete('/students/:id', requireAdmin, lockedInDemo, async (req, res) => {
     await deleteStudent(db, readId(req), currentUser(res))
     res.status(204).end()
   })

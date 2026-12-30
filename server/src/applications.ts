@@ -14,7 +14,7 @@ export const listPublicPrograms = (db: Db) =>
  * Saves an application. A repeat with the same ID number is quietly ignored, so the public
  * form cannot be used to find out who is already on record.
  */
-export function submitApplication(db: Db, { website, ...input }: ApplicationInput): Promise<void> {
+export function submitApplication(db: Db, { website, captchaToken: _checked, ...input }: ApplicationInput): Promise<void> {
   return db.transaction(async (query) => {
     if (website) return
     const [known] = await query('SELECT 1 FROM students WHERE id_number = $1', [input.idNumber])

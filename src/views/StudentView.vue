@@ -4,6 +4,7 @@ import type { Payment } from '@shared/types'
 import { computed, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { api } from '@/api'
+import DemoLockNote from '@/components/DemoLockNote.vue'
 import ReminderDialog from '@/components/students/ReminderDialog.vue'
 import StudentHistory from '@/components/students/StudentHistory.vue'
 import PaymentDialog from '@/components/students/PaymentDialog.vue'
@@ -86,11 +87,12 @@ const removePayment = () =>
           <AppButton :to="{ name: 'student-edit', params: { id } }">
             <Pencil :size="16" aria-hidden="true" />{{ t('common.edit') }}
           </AppButton>
-          <AppButton variant="danger" @click="deleteOpen = true">
+          <AppButton variant="danger" :disabled="auth.isVisitor" @click="deleteOpen = true">
             <Trash2 :size="16" aria-hidden="true" />{{ t('common.delete') }}
           </AppButton>
         </template>
       </PageHeader>
+      <DemoLockNote v-if="auth.isAdmin" />
       <div class="-mt-3 mb-5 flex gap-2">
         <StatusBadge :status="student.status" />
         <StatusBadge :fee="student.overdueCents ? 'overdue' : student.feeStatus" />

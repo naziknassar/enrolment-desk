@@ -8,6 +8,20 @@ test('programmes are in the HTML the server sends', async ({ request }) => {
   expect(html).toContain('Software Engineering')
 })
 
+test('the sign-in page links to the application site', async ({ page }) => {
+  await page.goto('/login')
+  await page.getByRole('link', { name: en.login.applyLink }).click()
+  await expect(page.getByRole('heading', { name: en.apply.title })).toBeVisible()
+})
+
+test('the application site links to the dashboard and fits a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  await page.goto(APPLY)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+  await page.getByRole('link', { name: en.apply.dashboard }).click()
+  await expect(page.getByRole('heading', { name: en.login.title })).toBeVisible()
+})
+
 test('an unknown programme gets its own not-found page', async ({ page }) => {
   const response = await page.goto(`${APPLY}/apply/zz`)
   expect(response?.status()).toBe(404)

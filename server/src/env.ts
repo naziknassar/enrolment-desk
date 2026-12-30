@@ -12,6 +12,10 @@ const schema = z.object({
   JWT_SECRET: z.string().min(32).optional(),
   CORS_ORIGIN: z.string().default('http://localhost:5173,http://localhost:3200'),
   DEMO_MODE: flag.default(false),
+  /** Turnstile on the public form. Without it, applications are not checked. */
+  TURNSTILE_SECRET_KEY: z.string().optional(),
+  /** Header the host's proxy puts the visitor's address in. Only set it behind such a proxy. */
+  CLIENT_IP_HEADER: z.string().toLowerCase().optional(),
   /** Both needed before any reminder is really sent. */
   RESEND_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().optional(),

@@ -8,6 +8,8 @@ import { seedDemo } from '../src/seed'
 let db: Db
 let app: ReturnType<typeof createApp>
 let admin: string
+/** A one-click demo administrator. */
+let visitor: string
 let viewer: string
 
 const demoToken = async (role: string) =>
@@ -37,7 +39,15 @@ beforeAll(async () => {
   db = await createDb()
   await seedDemo(db)
   app = createApp({ db, demoMode: true, corsOrigins: [] })
-  admin = await demoToken('admin')
+  visitor = await demoToken('admin')
+  await db.query(
+    "INSERT INTO users (email, name, password_hash, role) VALUES ('owner@example.com', 'Owner', $1, 'admin')",
+    [await hashPassword('test-password-123')],
+  )
+  const login = await request(app)
+    .post('/api/auth/login')
+    .send({ email: 'owner@example.com', password: 'test-password-123' })
+  admin = login.body.token
   viewer = await demoToken('viewer')
 })
 
@@ -69,14 +79,10 @@ describe('access', () => {
   it('has no demo login when demo mode is off', async () => {
     const locked = createApp({ db, demoMode: false, corsOrigins: [] })
     await request(locked).post('/api/auth/demo').send({ role: 'admin' }).expect(404)
-    await request(locked).get('/api/students').set(as(admin)).expect(401)
+    await request(locked).get('/api/students').set(as(visitor)).expect(401)
   })
 
   it('signs in a real account with the right password only', async () => {
-    await db.query(
-      `INSERT INTO users (email, name, password_hash, role) VALUES ($1, 'Owner', $2, 'admin')`,
-      ['owner@example.com', await hashPassword('test-password-123')],
-    )
     const login = (password: string) =>
       request(app).post('/api/auth/login').send({ email: 'Owner@example.com', password })
 
@@ -234,9 +240,22 @@ describe('programmes and users', () => {
     await request(app).delete('/api/programs/SE').set(as(admin)).expect(409)
   })
 
-  it('does not let a demo visitor create or remove sign-ins', async () => {
+  it('keeps a demo visitor away from the risky actions', async () => {
     const account = { name: 'New', email: 'new@example.com', role: 'viewer', password: 'test-password-123' }
-    await request(app).post('/api/users').set(as(admin)).send(account).expect(403)
+    const tries = [
+      request(app).post('/api/users').send(account),
+      request(app).post('/api/programs').send(program),
+      request(app).put('/api/programs/SE').send(program),
+      request(app).delete('/api/programs/SE'),
+      request(app).delete('/api/students/1'),
+      request(app).post('/api/students/import').send({ rows: [newStudent] }),
+    ]
+    for (const attempt of tries) {
+      const res = await attempt.set(as(visitor)).expect(403)
+      expect(res.body.code).toBe('demoLocked')
+    }
+    // Ordinary work stays open, so the demo can still be tried.
+    await request(app).post('/api/students/1/payments').set(as(visitor)).send(payment).expect(201)
     await request(app).get('/api/users').set(as(viewer)).expect(403)
   })
 
@@ -359,6 +378,43 @@ describe('reminders', () => {
   it('refuses a student who owes nothing overdue', async () => {
     const { body } = await request(app).get('/api/students?fee=paid').set(as(admin))
     await request(app).post('/api/reminders').set(as(admin)).send({ studentId: body.items[0].id }).expect(409)
+  })
+})
+
+describe('human check', () => {
+  it('saves an application only when the check passes', async () => {
+    const checked = createApp({
+      db,
+      demoMode: false,
+      corsOrigins: [],
+      captcha: async (token) => token === 'person',
+    })
+    const application = {
+      ...newStudent,
+      idNumber: 'HUMAN-1',
+      startDate: new Date(Date.now() + 86_400_000 * 30).toISOString().slice(0, 10),
+    }
+    const send = (captchaToken: string) =>
+      request(checked).post('/api/public/applications').send({ ...application, captchaToken })
+
+    expect((await send('').expect(422)).body.code).toBe('captcha')
+    await send('bot').expect(422)
+    await send('person').expect(202)
+    const { body } = await request(app).get('/api/students?q=HUMAN-1').set(as(admin))
+    expect(body.total).toBe(1)
+  })
+})
+
+describe('rate limit', () => {
+  it('counts each visitor separately behind a proxy', async () => {
+    const proxied = createApp({ db, demoMode: false, corsOrigins: [], clientIpHeader: 'cf-connecting-ip' })
+    const remaining = async (visitor: string) => {
+      const res = await request(proxied).get('/health').set('cf-connecting-ip', visitor)
+      return Number(/r=(\d+)/.exec(res.headers.ratelimit as string)?.[1])
+    }
+    expect(await remaining('203.0.113.1')).toBe(299)
+    expect(await remaining('203.0.113.1')).toBe(298)
+    expect(await remaining('203.0.113.2')).toBe(299)
   })
 })
 

@@ -18,8 +18,16 @@ services:
       # Dashboard and application site addresses, separated by a comma.
       - key: CORS_ORIGIN
         sync: false
+      # Render sits behind Cloudflare, which puts the visitor's address here.
+      - key: CLIENT_IP_HEADER
+        value: cf-connecting-ip
       - key: DEMO_MODE
         value: 'true'
+      - key: DEMO_RESET_HOURS
+        value: '1'
+      # The secret half of the Turnstile keys for the application form.
+      - key: TURNSTILE_SECRET_KEY
+        sync: false
       # Only used once DEMO_MODE is off.
       - key: RESEND_API_KEY
         sync: false

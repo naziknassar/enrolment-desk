@@ -7,6 +7,7 @@ import DateField from '@/components/ui/DateField.vue'
 import SelectField from '@/components/ui/SelectField.vue'
 import TextField from '@/components/ui/TextField.vue'
 import { useFormState } from '@/composables/useFormState'
+import { config } from '@/config'
 import { useT } from '@/i18n'
 
 const t = useT()
@@ -41,6 +42,7 @@ const form = reactive<Record<keyof ApplicationInput, string>>({
   programCode: code,
   startDate: '',
   website: '',
+  captchaToken: '',
 })
 
 const genderOptions = GENDERS.map((v) => ({ value: v, label: t(`genders.${v}`) }))
@@ -67,9 +69,16 @@ function fillSample() {
 
 const sent = ref(false)
 const { errors, saving, submit } = useFormState()
+const captcha = useTemplateRef<{ reset: () => void }>('captcha')
+const needsCaptcha = Boolean(config.turnstileSiteKey)
 const send = () =>
   submit(applicationSchema, form, async (input) => {
-    await api.apply(input)
+    try {
+      await api.apply(input)
+    } catch (error) {
+      captcha.value?.reset()
+      throw error
+    }
     sent.value = true
   })
 </script>
@@ -171,7 +180,15 @@ const send = () =>
         class="sr-only"
         :placeholder="t('apply.website')"
       />
-      <AppButton type="submit" variant="primary" class="sm:col-span-2" :disabled="saving">
+      <ClientOnly v-if="needsCaptcha">
+        <TurnstileWidget ref="captcha" v-model="form.captchaToken" class="sm:col-span-2" />
+      </ClientOnly>
+      <AppButton
+        type="submit"
+        variant="primary"
+        class="sm:col-span-2"
+        :disabled="saving || (needsCaptcha && !form.captchaToken)"
+      >
         {{ t('apply.submit') }}
       </AppButton>
     </form>

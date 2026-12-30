@@ -30,6 +30,11 @@ export default {
     optional: 'optional',
     notProvided: 'Not provided',
   },
+  demo: {
+    banner: 'Demo with made-up data. Want this for your institute or business?',
+    contact: 'Contact me',
+    email: 'Email me',
+  },
   login: {
     title: 'Sign in',
     email: 'Email',
@@ -39,6 +44,7 @@ export default {
     demoHint: 'Sample students only. Changes reset from time to time.',
     demoAdmin: 'Enter as administrator',
     demoViewer: 'Enter as view only',
+    applyLink: 'Applying to study? Apply online',
     or: 'Or use your account',
   },
   dashboard: {
@@ -223,6 +229,7 @@ export default {
     done: 'Students imported: {count}',
   },
   apply: {
+    dashboard: 'Staff dashboard',
     siteName: 'Apply',
     title: 'Choose a programme',
     description: 'Apply online in a few minutes.',
@@ -288,6 +295,7 @@ export default {
     emailTaken: 'A user with this email already exists.',
     programInUse: 'Students are on this programme, so it cannot be deleted.',
     cannotRemoveSelf: 'You cannot remove your own account.',
+    captcha: 'Please complete the "are you human" check and try again.',
     demoLocked: 'This is turned off in the demo.',
     notOverdue: 'This student has nothing overdue.',
     importRejected: 'Some rows need fixing. Nothing was imported.',
