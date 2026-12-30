@@ -3,6 +3,8 @@ services:
     name: enrolment-desk-api
     runtime: node
     plan: free
+    # Keep this beside the database. Render cannot change it after the service is created.
+    region: singapore
     buildCommand: npm ci
     startCommand: npm start -w server
     healthCheckPath: /health

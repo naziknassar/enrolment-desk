@@ -1,0 +1,9 @@
+// The dashboard: static files only. The application site has its own config in apply/.
+{
+  "name": "enrolment-desk",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}

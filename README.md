@@ -80,12 +80,17 @@ A few decisions worth knowing:
 **API (Render):** create a Blueprint from this repo (`render.yaml`), then set `DATABASE_URL`, and
 `CORS_ORIGIN` to the dashboard and application site addresses, separated by a comma.
 
-**Web (Cloudflare Pages):** build command `npm run build`, output folder `dist`, variables
-`VITE_API_URL` (the Render address) and optionally `VITE_CURRENCY` and `VITE_INSTITUTE_NAME`
-(printed on receipts).
+**Dashboard (Cloudflare Workers):** import the repo with build command `npm run build` and deploy
+command `npx wrangler deploy`. Add the build variables `VITE_API_URL` (the Render address) and
+optionally `VITE_CURRENCY` and `VITE_INSTITUTE_NAME` (printed on receipts).
 
-**Application site (Cloudflare Workers):** build with `NITRO_PRESET=cloudflare_module` and
-`VITE_API_URL` set, using `npm run build:apply`, then run `npx wrangler deploy` inside `apply/`.
+**Application site (Cloudflare Workers):** import the same repo again as `enrolment-desk-apply`, with
+build command `npm run build:apply` and deploy command
+`npx wrangler deploy --config apply/wrangler.jsonc`. Add the build variables `VITE_API_URL` and
+`NITRO_PRESET=cloudflare_module`.
+
+After this setup, every push to `main` deploys the API and both sites. Database changes in
+`server/src/schema.sql` are applied when the API starts.
 
 ### Sending reminders
 
